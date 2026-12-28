@@ -1,0 +1,43 @@
+services:
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  # Two separate API servers sharing the same Redis-backed token bucket quota.
+  api-1:
+    build: .
+    environment:
+      PORT: "8080"
+      INSTANCE_ID: "api-1"
+      REDIS_ADDR: "redis:6379"
+      RATE_LIMIT_CAPACITY: "5"
+      RATE_LIMIT_REFILL_RATE: "1"
+      RATE_LIMIT_REFILL_INTERVAL: "2s"
+      FAIL_OPEN: "true"
+    ports:
+      - "8081:8080"
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  api-2:
+    build: .
+    environment:
+      PORT: "8080"
+      INSTANCE_ID: "api-2"
+      REDIS_ADDR: "redis:6379"
+      RATE_LIMIT_CAPACITY: "5"
+      RATE_LIMIT_REFILL_RATE: "1"
+      RATE_LIMIT_REFILL_INTERVAL: "2s"
+      FAIL_OPEN: "true"
+    ports:
+      - "8082:8080"
+    depends_on:
+      redis:
+        condition: service_healthy
