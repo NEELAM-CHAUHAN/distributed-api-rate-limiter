@@ -1,0 +1,15 @@
+:80 {
+    handle /api1/* {
+        uri strip_prefix /api1
+        reverse_proxy api-1:8080
+    }
+
+    handle /api2/* {
+        uri strip_prefix /api2
+        reverse_proxy api-2:8080
+    }
+
+    handle {
+        reverse_proxy api-1:8080
+    }
+}

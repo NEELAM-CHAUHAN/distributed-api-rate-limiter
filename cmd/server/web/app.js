@@ -1,6 +1,6 @@
 const API = {
-  8081: "http://localhost:8081",
-  8082: "http://localhost:8082"
+  8081: "/api1",
+  8082: "/api2"
 };
 
 const $ = (id) => document.getElementById(id);

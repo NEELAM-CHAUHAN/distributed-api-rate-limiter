@@ -1,17 +1,20 @@
+
 services:
   redis:
     image: redis:7-alpine
-    ports:
-      - "6379:6379"
+    restart: unless-stopped
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
       timeout: 3s
       retries: 5
 
-  # Two separate API servers sharing the same Redis-backed token bucket quota.
   api-1:
     build: .
+    restart: unless-stopped
     environment:
       PORT: "8080"
       INSTANCE_ID: "api-1"
@@ -20,14 +23,13 @@ services:
       RATE_LIMIT_REFILL_RATE: "1"
       RATE_LIMIT_REFILL_INTERVAL: "2s"
       FAIL_OPEN: "true"
-    ports:
-      - "8081:8080"
     depends_on:
       redis:
         condition: service_healthy
 
   api-2:
     build: .
+    restart: unless-stopped
     environment:
       PORT: "8080"
       INSTANCE_ID: "api-2"
@@ -36,8 +38,25 @@ services:
       RATE_LIMIT_REFILL_RATE: "1"
       RATE_LIMIT_REFILL_INTERVAL: "2s"
       FAIL_OPEN: "true"
-    ports:
-      - "8082:8080"
     depends_on:
       redis:
         condition: service_healthy
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - api-1
+      - api-2
+
+volumes:
+  redis_data:
+  caddy_data:
+  caddy_config:
