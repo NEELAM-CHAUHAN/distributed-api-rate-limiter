@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b1020">
+  <title>Pulse — Distributed Rate Limiter</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">P</div>
+        <div><strong>pulse<span>.</span></strong><small>API CONTROL PLANE</small></div>
+      </div>
+      <div class="side-label">WORKSPACE</div>
+      <a class="nav-item active" href="#overview"><span>◫</span> Overview</a>
+      <a class="nav-item" href="#request-console"><span>⌁</span> Request console</a>
+      <div class="sidebar-note">
+        <div class="note-icon">↗</div>
+        <strong>Distributed by design</strong>
+        <p>Two API instances. One shared Redis-backed token bucket.</p>
+      </div>
+      <div class="sidebar-footer"><span class="pulse-dot"></span> LOCAL ENVIRONMENT</div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div class="crumb">Workspace <span>/</span> Overview</div>
+        <div class="top-right"><span class="live-dot"></span> Live connection <span class="env-pill">DOCKER COMPOSE</span></div>
+      </header>
+
+      <section class="page-heading" id="overview">
+        <div>
+          <div class="eyebrow">TRAFFIC MANAGEMENT</div>
+          <h1>Rate limiter <span>overview</span></h1>
+          <p>Monitor both API instances and test your distributed token bucket in real time.</p>
+        </div>
+        <button class="button button-quiet" id="refresh-health">↻ &nbsp; Refresh status</button>
+      </section>
+
+      <section class="metric-grid">
+        <article class="metric-card">
+          <div class="metric-top"><span class="metric-label">API INSTANCES</span><span class="metric-icon purple">⌘</span></div>
+          <div class="metric-value" id="instance-count">— <small>/ 2 online</small></div>
+          <div class="metric-foot"><span class="tiny-dot green"></span><span id="instance-summary">Checking instances…</span></div>
+        </article>
+        <article class="metric-card">
+          <div class="metric-top"><span class="metric-label">TOKEN CAPACITY</span><span class="metric-icon blue">◈</span></div>
+          <div class="metric-value">5 <small>tokens</small></div>
+          <div class="metric-foot">Shared quota per client identity</div>
+        </article>
+        <article class="metric-card">
+          <div class="metric-top"><span class="metric-label">REFILL RATE</span><span class="metric-icon amber">↻</span></div>
+          <div class="metric-value">1 <small>token / 2 sec</small></div>
+          <div class="metric-foot">Automatic refill managed by Redis time</div>
+        </article>
+      </section>
+
+      <section class="section-block">
+        <div class="section-heading">
+          <div><div class="eyebrow">INFRASTRUCTURE</div><h2>Instance health</h2></div>
+          <span class="section-caption">Health checks refresh every 10 seconds</span>
+        </div>
+        <div class="instance-grid">
+          <article class="instance-card" id="instance-card-1">
+            <div class="instance-header"><div class="server-icon">01</div><div><h3>API Instance 1</h3><p>localhost:8081</p></div><span class="status-pill checking" id="status-1">CHECKING</span></div>
+            <div class="instance-details"><span>Instance ID</span><strong id="instance-id-1">—</strong><span>Redis connection</span><strong id="redis-1">—</strong></div>
+          </article>
+          <article class="instance-card" id="instance-card-2">
+            <div class="instance-header"><div class="server-icon second">02</div><div><h3>API Instance 2</h3><p>localhost:8082</p></div><span class="status-pill checking" id="status-2">CHECKING</span></div>
+            <div class="instance-details"><span>Instance ID</span><strong id="instance-id-2">—</strong><span>Redis connection</span><strong id="redis-2">—</strong></div>
+          </article>
+        </div>
+      </section>
+
+      <section class="section-block console-section" id="request-console">
+        <div class="section-heading">
+          <div><div class="eyebrow">LIVE API PLAYGROUND</div><h2>Request console</h2><p class="section-subtitle">Send requests and watch the shared token bucket respond.</p></div>
+          <span class="method-pill">GET</span>
+        </div>
+        <div class="console-grid">
+          <div class="console-form">
+            <label for="user-id">CLIENT ID <span>Quota identity</span></label>
+            <input id="user-id" type="text" value="demo-user" maxlength="80" autocomplete="off">
+            <label for="endpoint">ENDPOINT <span>Request token cost</span></label>
+            <select id="endpoint">
+              <option value="/api/data">/api/data — 1 token</option>
+              <option value="/api/heavy">/api/heavy — 3 tokens</option>
+            </select>
+            <label for="target-instance">TARGET INSTANCE</label>
+            <select id="target-instance">
+              <option value="8081">API Instance 1 — :8081</option>
+              <option value="8082">API Instance 2 — :8082</option>
+              <option value="alternate">Alternate between both</option>
+            </select>
+            <div class="button-row">
+              <button class="button button-primary" id="send-request">Send request <span>→</span></button>
+              <button class="button button-outline" id="burst-request">Run 6-request burst</button>
+            </div>
+            <p class="hint">Tip: use the same Client ID across both instances to verify that Redis shares one quota.</p>
+          </div>
+          <div class="response-panel">
+            <div class="response-top"><strong>Latest response</strong><span id="response-time">WAITING FOR REQUEST</span></div>
+            <div class="response-status" id="response-status"><span class="response-symbol">⌁</span><div><strong>Ready to test</strong><p>Send a request to see its response here.</p></div></div>
+            <div class="response-metrics">
+              <div><span>HTTP STATUS</span><strong id="http-status">—</strong></div>
+              <div><span>REMAINING</span><strong id="remaining">—</strong></div>
+              <div><span>RATE LIMIT</span><strong id="rate-limit">—</strong></div>
+              <div><span>RETRY AFTER</span><strong id="retry-after">—</strong></div>
+            </div>
+            <div class="token-track"><div class="token-track-label"><span>Remaining token estimate</span><strong id="token-label">— / 5</strong></div><div class="track"><div id="token-fill"></div></div></div>
+            <pre class="json-output" id="json-output">{ "message": "Your API response will appear here." }</pre>
+          </div>
+        </div>
+      </section>
+
+      <section class="section-block activity-section">
+        <div class="section-heading"><div><div class="eyebrow">OBSERVABILITY</div><h2>Recent requests</h2></div><button class="text-button" id="clear-log">Clear activity</button></div>
+        <div class="activity-table-wrap">
+          <table><thead><tr><th>RESULT</th><th>ENDPOINT</th><th>INSTANCE</th><th>CLIENT ID</th><th>STATUS</th><th>REMAINING</th></tr></thead>
+            <tbody id="activity-body"><tr class="empty-row"><td colspan="6">No requests yet. Send a request to populate the activity log.</td></tr></tbody>
+          </table>
+        </div>
+      </section>
+      <footer class="footer">PULSE DASHBOARD <span>•</span> GO + REDIS + LUA <span>•</span> LOCAL DEVELOPMENT</footer>
+    </main>
+  </div>
+</body>
+</html>
